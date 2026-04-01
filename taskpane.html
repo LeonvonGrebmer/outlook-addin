@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Texthelfer</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f6f3;
+      --panel: #ffffff;
+      --border: #e2e0da;
+      --text: #1a1916;
+      --text-muted: #7a7870;
+      --accent: #1a3a5c;
+      --accent-light: #e8edf3;
+      --success: #1e5c3a;
+      --success-bg: #eaf4ef;
+      --error: #7c1f1f;
+      --error-bg: #fdf0f0;
+      --warn-bg: #fdf8ee;
+      --warn: #7c5c10;
+      --radius: 6px;
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'IBM Plex Sans', sans-serif;
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--accent);
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 3px solid #0f2440;
+    }
+
+    header .logo {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: #a8bfd4;
+      text-transform: uppercase;
+    }
+
+    header h1 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .main { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: #fafaf8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-body { padding: 12px; }
+
+    input[type="password"], input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color 0.15s;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--accent); background: white; }
+
+    .hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: var(--radius);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.01em;
+    }
+
+    .btn-primary { background: var(--accent); color: white; width: 100%; }
+    .btn-primary:hover { background: #0f2440; }
+    .btn-primary:disabled { background: #b0bec5; cursor: not-allowed; }
+
+    .btn-save { background: #1e5c3a; color: white; margin-top: 8px; width: 100%; }
+    .btn-save:hover { background: #164530; }
+
+    .btn-secondary { background: var(--accent-light); color: var(--accent); width: 100%; }
+    .btn-secondary:hover { background: #d4e0ed; }
+
+    .btn-ghost { background: #f0eeeb; color: var(--text-muted); flex: 1; }
+    .btn-ghost:hover { background: #e5e2dd; color: var(--text); }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .action-btn {
+      padding: 9px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      background: var(--panel);
+      color: var(--text);
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .action-btn:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+    .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .action-btn.active { border-color: var(--accent); background: var(--accent); color: white; }
+
+    textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--sans);
+      font-size: 12px;
+      line-height: 1.55;
+      background: var(--bg);
+      color: var(--text);
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus { border-color: var(--accent); background: white; }
+
+    .result-area {
+      background: #f0f4f9;
+      border: 1px solid #c8d8e8;
+      color: var(--text);
+    }
+
+    #statusBar {
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      font-size: 12px;
+      font-family: var(--mono);
+      display: none;
+      letter-spacing: 0.02em;
+    }
+
+    .status-loading { background: var(--warn-bg); color: var(--warn); display: flex !important; align-items: center; gap: 8px; }
+    .status-error { background: var(--error-bg); color: var(--error); display: block !important; }
+    .status-success { background: var(--success-bg); color: var(--success); display: block !important; }
+
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid #e8d5a0;
+      border-top-color: var(--warn);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .row { display: flex; gap: 6px; margin-top: 8px; }
+
+    #resultCard { display: none; }
+
+    .model-select {
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 3px 6px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .char-count {
+      font-size: 10px;
+      font-family: var(--mono);
+      color: var(--text-muted);
+    }
+
+    .key-indicator {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #ccc;
+      margin-right: 4px;
+    }
+    .key-indicator.set { background: #2ecc71; }
+
+    .custom-prompt-row { margin-top: 8px; display: none; }
+    .custom-prompt-row.visible { display: block; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">PMP Kanzlei</div>
+    <h1>AI Texthelfer</h1>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- API Key -->
+  <div class="card" id="keyCard">
+    <div class="card-header">
+      <span><span class="key-indicator" id="keyDot"></span>OpenAI API-Key</span>
+      <span id="keyStatus"></span>
+    </div>
+    <div class="card-body">
+      <input type="password" id="apiKey" placeholder="sk-proj-..." autocomplete="off">
+      <p class="hint">Wird nur lokal im Browser gespeichert. Nie an Dritte übertragen.</p>
+      <button class="btn btn-save" onclick="saveKey()">Speichern</button>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="card">
+    <div class="card-header">
+      <span>Eingabe</span>
+      <span class="char-count" id="charCount">0 Zeichen</span>
+    </div>
+    <div class="card-body">
+      <button class="btn btn-secondary" onclick="getSelected()" style="margin-bottom:8px">
+        &#8635; Markierten Text holen
+      </button>
+      <textarea id="inputText" rows="5" placeholder="Text hier eingeben oder aus Outlook holen..." oninput="updateCount()"></textarea>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="card">
+    <div class="card-header">
+      <span>Aktion</span>
+      <select class="model-select" id="modelSelect">
+        <option value="gpt-4o">GPT-4o</option>
+        <option value="gpt-4o-mini">GPT-4o mini</option>
+        <option value="gpt-4-turbo">GPT-4 Turbo</option>
+      </select>
+    </div>
+    <div class="card-body">
+      <div class="action-grid">
+        <button class="action-btn" id="btn-verbessern" onclick="runAction('verbessern')">Verbessern</button>
+        <button class="action-btn" id="btn-korrigieren" onclick="runAction('korrigieren')">Korrigieren</button>
+        <button class="action-btn" id="btn-umformulieren" onclick="runAction('umformulieren')">Umformulieren</button>
+        <button class="action-btn" id="btn-generieren" onclick="runAction('generieren')">Generieren</button>
+      </div>
+      <div class="custom-prompt-row" id="customPromptRow">
+        <input type="text" id="customPrompt" placeholder="Eigene Anweisung (z.B. 'Formeller formulieren')">
+        <button class="btn btn-primary" onclick="runAction('custom')" style="margin-top:6px">Ausführen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div id="statusBar"></div>
+
+  <!-- Result -->
+  <div class="card" id="resultCard">
+    <div class="card-header">Ergebnis</div>
+    <div class="card-body">
+      <textarea class="result-area" id="outputText" rows="6" placeholder="Ergebnis erscheint hier..."></textarea>
+      <div class="row">
+        <button class="btn btn-ghost" onclick="copyResult()">Kopieren</button>
+        <button class="btn btn-primary" onclick="insertResult()" style="flex:2">In E-Mail einfügen</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const prompts = {
+    verbessern:    'Du bist ein Assistent für eine Schweizer Anwaltskanzlei. Verbessere den folgenden deutschen Text stilistisch. Halte den juristischen Stil und Inhalt bei. Gib ausschliesslich den verbesserten Text zurück, ohne Kommentar, Erklärung oder Anführungszeichen.',
+    korrigieren:   'Du bist ein Assistent für eine Schweizer Anwaltskanzlei. Korrigiere Rechtschreibung, Grammatik und Zeichensetzung im folgenden deutschen Text. Ändere nichts am Inhalt oder Stil. Gib ausschliesslich den korrigierten Text zurück.',
+    umformulieren: 'Du bist ein Assistent für eine Schweizer Anwaltskanzlei. Formuliere den folgenden deutschen Text um. Behalte den Inhalt und juristischen Ton, wähle aber andere Formulierungen. Gib ausschliesslich den umformulierten Text zurück.',
+    generieren:    'Du bist ein Assistent für eine Schweizer Anwaltskanzlei. Erstelle auf Basis der folgenden Stichworte oder Angaben einen professionellen juristischen Text auf Deutsch. Gib ausschliesslich den generierten Text zurück.',
+  };
+
+  let activeBtn = null;
+
+  Office.onReady(() => {
+    const saved = localStorage.getItem('oai_api_key');
+    if (saved) {
+      document.getElementById('apiKey').value = saved;
+      setKeyIndicator(true);
+    }
+  });
+
+  function saveKey() {
+    const k = document.getElementById('apiKey').value.trim();
+    if (!k.startsWith('sk-')) { showStatus('Ungültiger API-Key. Er muss mit "sk-" beginnen.', 'error'); return; }
+    localStorage.setItem('oai_api_key', k);
+    setKeyIndicator(true);
+    showStatus('API-Key gespeichert.', 'success');
+    setTimeout(() => document.getElementById('statusBar').style.display = 'none', 2000);
+  }
+
+  function setKeyIndicator(set) {
+    document.getElementById('keyDot').className = 'key-indicator' + (set ? ' set' : '');
+    document.getElementById('keyStatus').textContent = set ? 'gesetzt' : '';
+  }
+
+  function getSelected() {
+    if (!Office.context || !Office.context.mailbox) {
+      showStatus('Outlook-Kontext nicht verfügbar.', 'error'); return;
+    }
+    Office.context.mailbox.item.getSelectedDataAsync(
+      Office.CoercionType.Text,
+      (result) => {
+        if (result.status === Office.AsyncResultStatus.Succeeded && result.value && result.value.data) {
+          document.getElementById('inputText').value = result.value.data;
+          updateCount();
+        } else {
+          showStatus('Kein Text markiert. Bitte Text direkt eingeben.', 'error');
+        }
+      }
+    );
+  }
+
+  function updateCount() {
+    const n = document.getElementById('inputText').value.length;
+    document.getElementById('charCount').textContent = n + ' Zeichen';
+  }
+
+  async function runAction(action) {
+    const key = localStorage.getItem('oai_api_key') || document.getElementById('apiKey').value.trim();
+    if (!key) { showStatus('Bitte zuerst einen API-Key eingeben und speichern.', 'error'); return; }
+
+    const text = document.getElementById('inputText').value.trim();
+    if (!text) { showStatus('Bitte Text eingeben.', 'error'); return; }
+
+    const model = document.getElementById('modelSelect').value;
+    let systemPrompt = prompts[action];
+
+    if (action === 'custom') {
+      const custom = document.getElementById('customPrompt').value.trim();
+      if (!custom) { showStatus('Bitte Anweisung eingeben.', 'error'); return; }
+      systemPrompt = `Du bist ein Assistent für eine Schweizer Anwaltskanzlei. ${custom}. Gib ausschliesslich den bearbeiteten Text zurück.`;
+    }
+
+    setActiveBtn(action !== 'custom' ? 'btn-' + action : null);
+    showStatus('', 'loading', 'Verarbeitung läuft...');
+    document.getElementById('resultCard').style.display = 'none';
+    setButtonsDisabled(true);
+
+    try {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${key}`
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: text }
+          ],
+          max_tokens: 2000,
+          temperature: 0.3
+        })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        showStatus('API-Fehler: ' + data.error.message, 'error');
+        return;
+      }
+
+      const result = data.choices[0].message.content.trim();
+      document.getElementById('outputText').value = result;
+      document.getElementById('resultCard').style.display = 'block';
+      showStatus('Fertig. ' + (data.usage ? data.usage.total_tokens + ' Tokens verwendet.' : ''), 'success');
+    } catch (e) {
+      showStatus('Verbindungsfehler: ' + e.message, 'error');
+    } finally {
+      setButtonsDisabled(false);
+      setActiveBtn(null);
+    }
+  }
+
+  function insertResult() {
+    const text = document.getElementById('outputText').value;
+    if (!Office.context || !Office.context.mailbox) {
+      showStatus('Outlook-Kontext nicht verfügbar. Bitte manuell kopieren.', 'error'); return;
+    }
+    Office.context.mailbox.item.setSelectedDataAsync(
+      text,
+      { coercionType: Office.CoercionType.Text },
+      (res) => {
+        if (res.status === Office.AsyncResultStatus.Succeeded) {
+          showStatus('Text in E-Mail eingefügt.', 'success');
+        } else {
+          showStatus('Einfügen nicht möglich. Bitte manuell kopieren.', 'error');
+        }
+      }
+    );
+  }
+
+  function copyResult() {
+    const text = document.getElementById('outputText').value;
+    navigator.clipboard.writeText(text).then(() => {
+      showStatus('In Zwischenablage kopiert.', 'success');
+    });
+  }
+
+  function showStatus(msg, type, label) {
+    const bar = document.getElementById('statusBar');
+    bar.className = 'status-' + type;
+    if (type === 'loading') {
+      bar.innerHTML = `<div class="spinner"></div><span>${label || msg}</span>`;
+    } else {
+      bar.textContent = msg;
+    }
+    bar.style.display = msg || type === 'loading' ? '' : 'none';
+  }
+
+  function setButtonsDisabled(disabled) {
+    document.querySelectorAll('.action-btn').forEach(b => b.disabled = disabled);
+  }
+
+  function setActiveBtn(id) {
+    document.querySelectorAll('.action-btn').forEach(b => b.classList.remove('active'));
+    if (id) document.getElementById(id)?.classList.add('active');
+  }
+</script>
+</body>
+</html>
